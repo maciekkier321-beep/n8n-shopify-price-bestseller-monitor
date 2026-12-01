@@ -1,0 +1,139 @@
+{
+  "name": "Shopify Competitor Price, Discount & Bestseller Monitor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "3c4d5e6f-0001-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "stores-list-field",
+              "name": "storeUrls",
+              "value": "={{ [\"allbirds.com\", \"beardbrand.com\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "max-products-field",
+              "name": "maxProductsPerStore",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "sort-best-field",
+              "name": "sortByBestSelling",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c4d5e6f-0002-4000-8000-000000000002",
+      "name": "Input Shopify Stores",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lupik~shopify-product-price-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"storeUrls\": {{ JSON.stringify($json.storeUrls) }},\n  \"maxProductsPerStore\": {{ $json.maxProductsPerStore }},\n  \"sortByBestSelling\": {{ $json.sortByBestSelling }},\n  \"includeOutOfStock\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "3c4d5e6f-0003-4000-8000-000000000003",
+      "name": "Scrape Shopify Products via Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "discount-check",
+              "leftValue": "={{ $json.discountPercent || 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3c4d5e6f-0004-4000-8000-000000000004",
+      "name": "Is Product Discounted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Input Shopify Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Shopify Stores": {
+      "main": [
+        [
+          {
+            "node": "Scrape Shopify Products via Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Shopify Products via Apify": {
+      "main": [
+        [
+          {
+            "node": "Is Product Discounted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
